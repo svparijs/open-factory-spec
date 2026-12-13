@@ -67,6 +67,27 @@ blueprint:
 - **Gates:** Checkpoints where work pauses until a human provides input or approval.
 - **Workers & execution:** Stages assigned to the same [`worker`](./workers.md) share one conversation; stages assigned to different workers run as separate child runs with their own models and [`runners`](./runners.md).
 
+## Use Warp hosted shared factory components
+
+If your runtime supports [shared factory components](../SPEC.md#6-shared-factory-components), set `blueprint: { extends: warp/core@^1 }` to use the shared Blueprint as the Factory's complete workflow. Its root worker becomes the Factory's foreman unless you use `staffing.foreman` to select another foreman.
+
+To keep your own root workflow, put `extends` on a stage instead:
+
+```yaml
+blueprint:
+  worker: foreman
+  start:
+    to: engineering
+  stages:
+    engineering:
+      extends: warp/core@^1
+      workers:
+        warp/core/task-worker: task-worker
+      to: end
+```
+
+This example assumes your Factory declares a local `foreman` and the [local `task-worker` extension](./workers.md#extend-a-warp-hosted-worker). The import supplies the stages inside `engineering`. When that scope finishes, the parent follows the wrapper's `to: end`. Omit `workers` to use the worker supplied by the import without replacing it.
+
 ## Further reading
 
 For guides on authoring stages, transitions, and gates as implemented within Warp Factories, see [Factory Blueprints](https://docs.warp.dev/factories/blueprints/) in the Warp documentation and the [Factory Blueprints announcement](https://www.warp.dev/blog/factory-blueprints-a-new-format-for-defining-software-factories-as-code).

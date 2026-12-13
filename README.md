@@ -17,7 +17,7 @@ my-factory/
 ├── automations/<name>/automation.md            # Triggers to bring work into the factory using event-, webhook-, or cron- events
 ├── workers/                                    # Agent definitions to complete work sent to the factory
 │   ├── foreman/
-│   │   └── worker.md                           # Primary orchestrator for factory tasks (workerRole: foreman)
+│   │   └── worker.md                           # Local orchestrator, when not supplied by a shared component
 │   └── <name>/
 │       ├── worker.md                           # Optional specialist workers (triage, spec, implement, review, ...)
 │       └── skills/                             # Optional skills scoped to a single worker
@@ -147,6 +147,7 @@ Because a factory's agents, workflows, and skills live in version control, teams
 - **[Factory definition](./docs/factory.md):** The shared foundation for every worker. Connects repositories, credentials, work sources, and default execution settings.
 - **[Blueprints](./docs/blueprints.md):** Workflows in `factory.yaml` that structure how work moves across stages, transitions, and human gates.
 - **[Workers](./docs/workers.md):** Agents that get work done. Every factory starts with one Foreman to route tasks, plus optional specialist workers for triage, planning, implementation, and review.
+- **[Shared Factory Components](./SPEC.md#6-shared-factory-components):** Reuse versioned blueprints and workers with `extends`, including Warp hosted shared factory components.
 - **[Automations](./docs/automations.md):** Triggers and prompts that start factory work automatically from code events, schedules, or alerts.
 - **[Runners](./docs/runners.md):** Cloud sandboxes across Linux, macOS, and Windows that supply the compute, operating system, and setup commands for agent runs.
 - **[Skills](./docs/skills.md):** Reusable procedures and playbooks shared across the factory or scoped to a single worker.
@@ -167,6 +168,8 @@ Because a factory's agents, workflows, and skills live in version control, teams
 - **[Example Factories](https://github.com/warpdotdev/warp-factory-examples/tree/main/examples):** Working factory definitions covering quickstarts, Blueprint workflows, integrations, automations, and multi-harness setups.
 - **[Component Guides (`docs/`)](./docs/):** Short overviews and examples for each part of a factory definition.
 - **[JSON Schemas (`schemas/`)](./schemas/):** Schemas for editor autocomplete and validation.
+
+To run the schema tests locally, run `npm ci` and `npm test`.
 
 ## License
 

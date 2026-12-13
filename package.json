@@ -1,0 +1,10 @@
+{
+  "name": "open-factory-spec",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "ajv": "^8.18.0"
+  }
+}

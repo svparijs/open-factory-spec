@@ -20,7 +20,7 @@ A Factory tree is rooted at the directory containing `factory.yaml`. All paths b
 ```text
 factory.yaml                                    # required, exactly one
 stages/<name>.md                                # optional; stage prompt files referenced by blueprint
-workers/<name>/worker.md                        # at least one; exactly one must have workerRole: foreman
+workers/<name>/worker.md                        # local worker definitions; see §5.2 for effective worker requirements
 workers/<name>/skills/**                        # optional; skills scoped to a single worker
 skills/**                                       # optional; skills shared by all workers
 automations/<name>/automation.md                # optional; event- or schedule-driven triggers
@@ -56,7 +56,7 @@ Markdown body (prompt or rubric)
 - The file MUST begin with an opening `---` fence and contain a matching closing `---` fence.
 - The frontmatter is parsed as a YAML mapping (an empty frontmatter block is treated as an empty mapping `{}`).
 - The body after the closing fence is treated as raw text (not parsed into a Markdown AST):
-  - For `worker.md`, the body is the worker's system prompt / instructions.
+  - For `worker.md`, the body is the worker's system prompt unless the worker extends a shared worker (see §6.3).
   - For `automation.md`, the body is the run prompt dispatched when a trigger fires.
   - For `scorer.md`, the body is the **required** evaluation rubric.
 - Parsers SHOULD normalize line endings (`CRLF` / `CR` → `LF`).
@@ -101,8 +101,8 @@ Skills follow the standard `SKILL.md` directory convention. A worker sees skills
 - `networkPolicy`: an empty object `{}` denies all non-platform egress; omitting or setting `null` inherits (or allows egress when no policy applies).
 
 ### 5.2 Workers (`workers/<name>/worker.md`)
-- A Factory tree MUST declare at least one worker.
-- Exactly **one** worker MUST declare `workerRole: foreman`. Omitting `workerRole` (or setting `null`) defaults to `custom`.
+- A Factory MUST have at least one effective worker and exactly **one** effective foreman, after resolving any [shared components](#6-shared-factory-components). Without shared components, a local worker MUST declare `workerRole: foreman`.
+- Omitting `workerRole` defaults to `custom` unless the field is inherited from a shared worker. Setting it to `null` defaults to `custom`.
 - `spawnableBy` controls which sibling workers may spawn this worker as a child run:
   - Omitted: only the `foreman` worker may spawn it.
   - `[]`: no sibling worker may spawn it.
@@ -111,11 +111,12 @@ Skills follow the standard `SKILL.md` directory convention. A worker sees skills
 - If `runner` is specified, `runners/<runner>.yaml` MUST exist.
 
 ### 5.3 Blueprint (`factory.yaml` → `blueprint`)
-A `blueprint` defines an explicit, multi-stage orchestration graph driven by workers:
-- **Root scope:** `blueprint.worker` MUST name the `foreman` worker.
+A `blueprint` defines an explicit, multi-stage orchestration graph driven by workers. It can be declared inline or resolved from a [shared blueprint](#62-blueprint-composition).
+- **Root scope:** The effective root scope's `worker` MUST resolve to the `foreman` worker.
 - **Stages:** Each stage under `stages` is either:
   - a **leaf stage** with a `prompt` (inline text or `{ file: "<relative-path>" }` pointing to an existing file inside the Factory root, conventionally `stages/<name>.md`), or
-  - a **nested scope** with its own `start` and `stages`.
+  - an **inline nested scope** with its own `start` and `stages`, or
+  - an **imported scope** with `extends` and an outgoing `to`.
 - **Stage names:** Globally unique across the entire blueprint (including nested scopes), non-empty, without `/`, and not equal to the reserved names `start`, `end`, or `foreman`.
 - **Execution model:**
   - The enclosing scope's `worker` drives execution of that scope.
@@ -159,3 +160,46 @@ A `blueprint` defines an explicit, multi-stage orchestration graph driven by wor
 - Every slug in `suite.yaml`'s `tasks` list MUST have a matching `benchmarks/<suite-slug>/tasks/<task-slug>.yaml` file, and every task file in `tasks/` MUST appear in `tasks` exactly once.
 - `configurations` defines named comparison variants overriding `model` or `harness` for specific workers (every referenced worker MUST exist in `workers/`, and configuration names MUST be unique within the suite).
 - Task `startingRepoRefs` pin repositories to exact 40-character hexadecimal commit SHAs so benchmark trials are reproducible.
+
+---
+
+## 6. Shared Factory Components
+
+`extends` lets a Factory reuse a shared blueprint or worker without copying its definition. Shared-component resolution is an optional runtime capability. The source controls how a reference identifies a component and version; the runtime controls how to fetch and authorize access to it. A runtime MUST report an error if it cannot resolve an authored reference, not silently omit the component. JSON Schema validates the declaration's shape; it does not look up components or validate the expanded Factory.
+
+### 6.1 Warp hosted shared factory components
+
+Warp is the first source defined by this specification. Its references are available in Warp Factories where support is enabled. This section does not define references or access rules for customer-hosted sources.
+
+| Component | Reference | Example |
+| --- | --- | --- |
+| Blueprint | `warp/<name>@<selector>` | `warp/core@^1` |
+| Worker | `warp/<roster>/<name>@<selector>` | `warp/core/task-worker@1.0.0` |
+
+The names and roster match `[a-z0-9][a-z0-9_-]*`. The selector is a Semantic Versioning constraint, such as an exact release (`1.0.0`) or a range (`^1`), or `latest` for the highest stable release. Warp normally selects the highest available, non-withdrawn release admitted by the selector. A new Factory configuration MUST fail if it cannot be resolved or the resolved Factory is invalid. The runtime can retain an already applied valid version that still satisfies the selector if a newer release cannot be applied.
+
+### 6.2 Blueprint composition
+
+- At `blueprint.extends`, the shared blueprint supplies the entire root graph. Do not also set `worker`, `start`, or `stages` at that root.
+- An imported scope stage sets `extends` and its own `to`. The imported blueprint supplies the scope worker, entry transitions, and child stages. Do not set `worker`, `prompt`, `start`, or `stages` on the wrapper. When the imported scope reaches `end`, the parent evaluates the wrapper's `to`.
+- The expanded graph MUST satisfy the usual stage-name, routing, and staffing rules. A name collision between imported or local stages is an error. References to stages supplied by an import are checked against the expanded graph. Cyclic `extends` chains MUST be rejected.
+- A blueprint may name a shared worker directly in `worker`. The effective root worker must be the Factory foreman. A Warp hosted foreman used only to drive imported scopes acts as an ordinary worker in those scopes.
+
+An extension can customize the imported graph without redefining its transitions or prompts:
+
+| Field | Effect |
+| --- | --- |
+| `params.<stage>.<parameter>` | Fill a parameter declared by an imported leaf prompt. A string selects a choice or supplies text. Use `{ text: "..." }` to supply text explicitly, or `{ text: "" }` to clear a text value. |
+| `staffing.<stage>` | Assign a local worker name or shared worker reference to one imported stage. Use `staffing.foreman` to change the worker that drives the imported scope. |
+| `workers.<shared-worker-name>` | Replace a shared worker throughout this import with a local worker that extends that same component and accepts the selected version. Omit `@<selector>` in the map key. |
+| `gateOverrides.<stage>.<gate>` | Patch a gate's `when`, `prompt`, or `outputs`; use `null` to remove an existing gate. To add a gate, supply both `prompt` and `outputs`. An empty `when` makes a gate unconditional. |
+
+Customizations address only the graph of that `extends`. If `staffing` changes a stage's assignment, its new assignment is the one considered for `workers` replacement. Gate overrides do not rewrite conditions or prompts that refer to a gate's answer.
+
+### 6.3 Worker composition
+
+A local `workers/<name>/worker.md` can declare `extends` in its frontmatter. Its local name remains the one derived from its file path. Resolve the shared base before applying the local frontmatter and Factory defaults. Local fields replace the corresponding shared fields, except that `harness` merges by field; changing its type discards the inherited harness settings. Setting `model` replaces the base's `harness`, and setting `harness` replaces the base's `model` selection.
+
+The shared worker supplies the prompt. The local frontmatter's `params` fills parameters declared by that prompt. A non-empty local Markdown body fills the `additional_instructions` text slot when the shared worker exposes it; it does not replace the prompt. If both the body and `params` set that slot, the body takes precedence. Unknown parameters and unsupported values MUST fail resolution.
+
+Using components or setting parameters does not grant access to repositories, credentials, or integrations. Effective workers run under the consuming Factory's permissions.

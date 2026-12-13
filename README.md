@@ -169,8 +169,6 @@ Because a factory's agents, workflows, and skills live in version control, teams
 - **[Component Guides (`docs/`)](./docs/):** Short overviews and examples for each part of a factory definition.
 - **[JSON Schemas (`schemas/`)](./schemas/):** Schemas for editor autocomplete and validation.
 
-To run the schema tests locally, run `npm ci` and `npm test`.
-
 ## License
 
 Published under the [MIT License](./LICENSE).

@@ -1,4 +1,4 @@
-# Open Factory Spec (v0.1)
+# Open Factory Spec (v0.2.0)
 
 The **Open Factory Spec** defines a portable, repository-native file format for declaring a **Software Factory**: its workers, skills, multi-stage blueprint workflows, event-driven automations, execution runners, webhooks, quality scorers, and benchmark suites.
 
@@ -8,7 +8,7 @@ Field-level types and single-file constraints are defined by the accompanying JS
 
 ## 1. Versioning & Extensibility
 
-- Every Factory tree MUST declare `schemaVersion: "0.1"` in `factory.yaml`.
+- Public revisions use [Semantic Versioning](https://semver.org/) starting with `0.2.0`. Every Factory tree that uses this revision MUST declare `schemaVersion: "0.2.0"` in `factory.yaml`. Tools MUST select the schema for the declared version. The historical [v0.1 specification and schemas](https://github.com/warpdotdev/open-factory-spec/tree/a2e08ab586c0c962b19a74cec89781c8bd6f88fa) use `"0.1"` and do not accept `hooks`.
 - **Strict core, open extensions:** Core schema objects reject unknown keys (`additionalProperties: false`) except extension fields prefixed with `x-` (`patternProperties: { "^x-": {} }`). Runtimes and tools SHOULD place platform-specific configuration under a namespaced extension key (for example, `x-warp: { ... }`) rather than adding unprefixed top-level keys.
 
 ---
@@ -78,6 +78,7 @@ Execution settings cascade along two independent chains:
   - On clearable fields (`harness.reasoningLevel`, `harness.auth`), `null` explicitly clears an inherited value rather than inheriting it.
 - **Lists & maps (`secrets`, `mcpServers`):** Declaring the field at a lower level **replaces** the inherited list or map completely (it does not merge). An explicit empty list `[]` or empty map `{}` clears the inherited value.
 - **Additive repositories (`requiredRepos`):** An automation's `requiredRepos` are prepared **in addition to** the target worker's `requiredRepos`.
+- **Hooks (`hooks`):** See [Hook sources and enforcement](#hook-sources-and-enforcement) for inheritance and execution rules.
 - **`model` vs. `harness`:**
   - `model` and `harness` are mutually exclusive wherever both appear.
   - `workerDefaults` MUST declare exactly one of `model` or `harness`; workers and automations may omit both to inherit.
@@ -105,6 +106,18 @@ Warp is the first source defined by this specification. Its references are avail
 
 The names and roster match `[a-z0-9][a-z0-9_-]*`. The selector is a Semantic Versioning constraint, such as an exact release (`1.0.0`) or a range (`^1`), or `latest` for the highest stable release. Warp normally selects the highest available, non-withdrawn release admitted by the selector. A new Factory configuration MUST fail if it cannot be resolved or the resolved Factory is invalid. The runtime can retain an already applied valid version that still satisfies the selector if a newer release cannot be applied.
 
+### Hook sources and enforcement
+
+`hooks` is an optional ordered list of hook sources in `factory.yaml`, under `workerDefaults`, or in worker frontmatter. It is not an automation or scorer override.
+
+- **Inheritance and order.** A worker that omits `hooks` inherits `workerDefaults.hooks`. A declared list replaces that default; `[]` clears it. A runtime MUST append the Factory-level list after the effective worker list and preserve each list's order. A worker cannot remove Factory-level hooks. An automation uses the effective hooks of the worker it runs.
+- **Runtime profiles.** `format` names the profile that defines the files in the hook directory. A runtime that supports hooks MUST document the formats and events it supports. For example, `cursor` names a profile in which the directory contains a Cursor-format `hooks.json`. The core spec does not define event types, payloads, command execution, or the approval interface, and does not require runtimes to implement `cursor`.
+- **Location and access.** `path` names a directory. With `repository`, it MUST be relative to the repository root, use `/` separators, and contain no `..` segment. The reference MUST identify a repository attached to the Factory by `owner` and `name`; declare `codeForge` if the reference is ambiguous without it. Without `repository`, `path` MUST be absolute for the runner's OS. A declaration does not grant access to a repository or permission to run its scripts. Runtimes MUST apply their source-trust and execution permissions.
+- **Deferred loading.** A referenced repository MUST be prepared before worker execution unless `allowDeferred: true`. That setting requires `repository`. It permits the hooks to be absent until the repository is first prepared. The runtime MUST load them before the worker can use the prepared checkout.
+- **Unsupported capability.** A runtime that cannot enforce the effective declarations, including an unsupported format or worker that cannot run hooks, MUST reject the configuration for the affected run before worker execution. `strict: false` does not permit ignoring unsupported capability. Schema validation alone does not establish runtime support.
+- **Load and execution errors.** If a source cannot load, `strict: true` MUST prevent the run from starting, or fail it before the worker can use a deferred checkout without its hooks. A non-strict source MUST produce a diagnostic if it cannot load. If a loaded hook errors, times out, or returns an invalid result, a strict source MUST deny the action. For a non-strict source, that error does not itself deny the action. An allow result MUST NOT override a denial.
+- **Unanswered requests.** If a hook asks for approval but nobody can answer, both `onAsk` values MUST deny the action. `deny` lets the run continue; `fail_run` ends it as failed. The default is `deny`.
+
 ---
 
 ## 5. Resources & Cross-File Invariants
@@ -130,6 +143,8 @@ The names and roster match `[a-z0-9][a-z0-9_-]*`. The selector is a Semantic Ver
 #### Extending a shared worker
 
 A local `workers/<name>/worker.md` can declare `extends` in its frontmatter. Its local name remains the one derived from its file path. Resolve the shared base before applying the local frontmatter and Factory defaults. Local fields replace the corresponding shared fields, except that `harness` merges by field; changing its type discards the inherited harness settings. Setting `model` replaces the base's `harness`, and setting `harness` replaces the base's `model` selection.
+
+Extending a Warp hosted worker does not inherit `hooks` from the shared base. The consuming Factory's [hook sources and enforcement rules](#hook-sources-and-enforcement) still apply.
 
 The shared worker supplies the prompt. The local frontmatter's `params` fills parameters declared by that prompt. A non-empty local Markdown body fills the `additional_instructions` text slot when the shared worker exposes it; it does not replace the prompt. If both the body and `params` set that slot, the body takes precedence. Unknown parameters and unsupported values MUST fail resolution.
 

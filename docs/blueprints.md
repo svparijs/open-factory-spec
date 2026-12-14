@@ -71,9 +71,9 @@ blueprint:
 
 You can extend another Factory's blueprint with shared factory components.
 
-When you use [Warp Factories](https://docs.warp.dev/factories/) as your runtime, put `extends` on a stage to use a Warp hosted shared blueprint within your own workflow. See the [shared factory components spec](../SPEC.md#41-shared-factory-components) for details.
+When you use [Warp Factories](https://docs.warp.dev/factories/) as your runtime, you can use a Warp hosted shared blueprint as your entire workflow (`blueprint: { extends: warp/core@^1 }`) or import it as a stage in your own workflow. See the [shared factory components spec](../SPEC.md#41-shared-factory-components) for details.
 
-This example extends Warp's core blueprint at the `engineering` stage. The `^1` selector tracks compatible version 1 releases. When Warp applies an update, tasks that reach `engineering` use the updated stages and any model selections you do not override.
+This example imports Warp's core blueprint into the `engineering` stage. The `^1` selector tracks compatible releases in major version 1. When Warp applies an update, tasks that reach `engineering` use the updated stages and any shared worker settings you do not override.
 
 ```yaml
 blueprint:

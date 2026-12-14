@@ -38,7 +38,7 @@ typechecks, and linters locally and include verification output in the PR body.
 
 ## Extend a Warp hosted worker
 
-With [Warp hosted shared factory components](../SPEC.md#61-warp-hosted-shared-factory-components), create a local worker that inherits a shared worker's prompt and settings. For example, in `workers/task-worker/worker.md`:
+With [Warp hosted shared factory components](../SPEC.md#warp-hosted-shared-factory-components), create a local worker that inherits a shared worker's prompt and settings. For example, in `workers/task-worker/worker.md`:
 
 ```markdown
 ---

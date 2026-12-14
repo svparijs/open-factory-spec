@@ -69,7 +69,7 @@ blueprint:
 
 ## Use Warp hosted shared factory components
 
-If your runtime supports [shared factory components](../SPEC.md#6-shared-factory-components), set `blueprint: { extends: warp/core@^1 }` to use the shared Blueprint as the Factory's complete workflow. Its root worker becomes the Factory's foreman unless you use `staffing.foreman` to select another foreman.
+If your runtime supports [shared factory components](../SPEC.md#41-shared-factory-components), set `blueprint: { extends: warp/core@^1 }` to use the shared Blueprint as the Factory's complete workflow. Its root worker becomes the Factory's foreman unless you use `staffing.foreman` to select another foreman.
 
 To keep your own root workflow, put `extends` on a stage instead:
 

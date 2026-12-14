@@ -69,11 +69,11 @@ blueprint:
 
 ## Use Warp hosted shared factory components
 
-You can extend another Factory's blueprint with shared factory components.
+You can extend another factory blueprint with shared factory components.
 
-When you use [Warp Factories](https://docs.warp.dev/factories/) as your runtime, you can use a Warp hosted shared blueprint as your entire workflow (`blueprint: { extends: warp/core@^1 }`) or import it as a stage in your own workflow. See the [shared factory components spec](../SPEC.md#41-shared-factory-components) for details.
+When using [Warp Factories](https://docs.warp.dev/factories/) as your runtime, Warp provides shared blueprints you can extend either as your entire workflow (`blueprint: { extends: warp/core@^1 }`) or as an imported stage in your own blueprint. Learn more in [the shared factory components spec](../SPEC.md#41-shared-factory-components).
 
-This example imports Warp's core blueprint into the `engineering` stage. The `^1` selector tracks compatible releases in major version 1. When Warp applies an update, tasks that reach `engineering` use the updated stages and any shared worker settings you do not override.
+This example imports Warp's core blueprint into an `engineering` stage, tracking compatible updates to major version 1 (`^1`). As compatible releases ship, updates to that component, including its stages and default worker settings, are picked up without copying its definition:
 
 ```yaml
 blueprint:
@@ -87,8 +87,6 @@ blueprint:
         warp/core/task-worker: task-worker
       to: end
 ```
-
-The example uses a local `foreman` and a [local `task-worker` extension](./workers.md#extend-a-warp-hosted-worker). Omit the `workers` mapping to use the shared blueprint's worker directly.
 
 ## Further reading
 

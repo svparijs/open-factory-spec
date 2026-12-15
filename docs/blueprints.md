@@ -67,6 +67,38 @@ blueprint:
 - **Gates:** Checkpoints where work pauses until a human provides input or approval.
 - **Workers & execution:** Stages assigned to the same [`worker`](./workers.md) share one conversation; stages assigned to different workers run as separate child runs with their own models and [`runners`](./runners.md).
 
+## End a run on an outside event
+
+A stage's edges are evaluated when the stage finishes, but some work ends outside the factory: the issue is closed as a duplicate, or the request is withdrawn. `closesOn` lists the events that move the run to `end` from whatever stage it is in, without an edge on every stage. Events use the same `provider`, `event`, and `filter` as [automation triggers](./automations.md). Add `from` to apply an event only in some stages, and `when` to add a condition:
+
+```yaml
+blueprint:
+  worker: foreman
+  start:
+    to: triage
+  closesOn:
+    - provider: github
+      event: issue_closed
+      from: [triage, spec]
+      when: The issue was closed as not planned or as a duplicate.
+  stages:
+    triage:
+      worker: task-worker
+      prompt: Research and assess the scope of the incoming request.
+      to: spec
+    spec:
+      worker: task-worker
+      prompt:
+        file: stages/spec.md
+      to: implement
+    implement:
+      worker: task-worker
+      prompt: Implement the change and open a pull request.
+      to: end
+```
+
+An inline nested scope can declare its own `closesOn`; there it completes the scope and the parent continues with the scope stage's `to`.
+
 ## Use Warp hosted shared factory components
 
 You can extend another factory blueprint with shared factory components.

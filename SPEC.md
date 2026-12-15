@@ -166,6 +166,11 @@ A `blueprint` defines an explicit, multi-stage orchestration graph driven by wor
   - Stage `to` edges target sibling stages in the same scope or `end` (which completes the scope). Edges in a conditional list are evaluated in order.
   - `end` MUST be reachable from `start` in every scope. Disconnected stages are permitted and may be entered directly by stage-targeted automations or benchmarks.
 - **Human gates (`gates`):** Ordered pause points checked during or upon completion of a stage. When a gate opens (`when` holds, or unconditionally when `when` is omitted), the stage pauses until a human response satisfies `outputs`. Outgoing `to` edges may reference gate answers by gate name.
+- **Outside closing events (`closesOn`):** The blueprint root and any inline nested scope may declare an ordered list of outside events that complete the scope from whatever stage it is in. Each entry names a `provider` and `event` and may add a `filter`, with the same names and filter rules as an [automation trigger](#54-automations-automationsnameautomationmd).
+  - When such an event arrives for the work item of a run that stands in the scope, the entries are checked in order. The first entry whose `from` includes the current stage and whose `when` holds moves the scope to `end`, whether the stage is running, finished, or paused at a gate. Work still running in the scope is stopped, and the stage's own `to` edges are not evaluated. At the root this ends the run; in a nested scope the parent then evaluates the scope stage's `to`.
+  - `from` lists stages of the same scope; omitted, it means every stage of the scope. A run stands in a stage while that stage, or a stage nested inside it, is active. Every `from` entry MUST name a stage of that scope, checked against the expanded graph when the stages come from a shared blueprint.
+  - `when` is an optional natural-language condition evaluated by the scope's worker, as on an edge.
+  - How an event is matched to a run's work item (for example, the issue or pull request whose event started the run) is runtime-defined. An event that matches no entry leaves the run where it is.
 
 #### Extending a shared blueprint
 

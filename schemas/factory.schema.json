@@ -271,6 +271,9 @@
         },
         "stages": {
           "$ref": "#/$defs/blueprintStages"
+        },
+        "closesOn": {
+          "$ref": "#/$defs/blueprintClosesOn"
         }
       },
       "if": {
@@ -413,6 +416,49 @@
           "description": "Entry edges evaluated in order. Targets must be stages in this scope (not 'end')."
         }
       }
+    },
+    "blueprintClosesOn": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "provider",
+          "event"
+        ],
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        },
+        "properties": {
+          "provider": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Event source provider identifier, as on an automation trigger."
+          },
+          "event": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Event kind emitted by provider, as on an automation trigger."
+          },
+          "filter": {
+            "type": "object",
+            "description": "Provider- and event-specific filter predicates combined with logical AND. Absent keys act as wildcards."
+          },
+          "from": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/blueprintStageName"
+            },
+            "description": "Stages of this scope the run must stand in for the event to apply. Omitted means every stage of the scope."
+          },
+          "when": {
+            "$ref": "common.schema.json#/$defs/nonEmptyString",
+            "description": "Optional natural-language condition evaluated by the scope's worker, as on an edge."
+          }
+        }
+      },
+      "description": "Ordered outside events that move this scope to 'end' from whatever stage it is in. At the root they end the run."
     },
     "blueprintEdges": {
       "oneOf": [
@@ -563,6 +609,9 @@
         },
         "stages": {
           "$ref": "#/$defs/blueprintStages"
+        },
+        "closesOn": {
+          "$ref": "#/$defs/blueprintClosesOn"
         }
       },
       "if": {
@@ -575,7 +624,8 @@
           "worker": false,
           "prompt": false,
           "start": false,
-          "stages": false
+          "stages": false,
+          "closesOn": false
         }
       },
       "else": {
@@ -595,7 +645,8 @@
             ],
             "properties": {
               "start": false,
-              "stages": false
+              "stages": false,
+              "closesOn": false
             }
           },
           {

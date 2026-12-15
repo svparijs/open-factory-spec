@@ -495,7 +495,24 @@
         },
         "worker": {
           "$ref": "common.schema.json#/$defs/nonEmptyString",
-          "description": "Local worker name or shared worker reference. Same-worker stages run inline; different-worker stages dispatch as child runs."
+          "description": "Local worker name or shared worker reference. Same-worker stages run inline; different-worker stages dispatch as child runs. Mutually exclusive with workerFrom."
+        },
+        "workerFrom": {
+          "type": "object",
+          "required": [
+            "fact"
+          ],
+          "additionalProperties": false,
+          "patternProperties": {
+            "^x-": {}
+          },
+          "description": "Choose a leaf stage's worker from a fact of the run: the effective worker whose owns.<fact> lists the run's value. Mutually exclusive with worker. If no worker owns the value, the run is blocked at this stage.",
+          "properties": {
+            "fact": {
+              "$ref": "common.schema.json#/$defs/nonEmptyString",
+              "description": "Name of the fact whose value selects the worker. At least one worker must declare owns for it."
+            }
+          }
         },
         "extends": {
           "$ref": "common.schema.json#/$defs/sharedBlueprintRef"
@@ -575,13 +592,11 @@
           "worker": false,
           "prompt": false,
           "start": false,
-          "stages": false
+          "stages": false,
+          "workerFrom": false
         }
       },
       "else": {
-        "required": [
-          "worker"
-        ],
         "properties": {
           "params": false,
           "staffing": false,
@@ -596,15 +611,29 @@
             "properties": {
               "start": false,
               "stages": false
-            }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "worker"
+                ]
+              },
+              {
+                "required": [
+                  "workerFrom"
+                ]
+              }
+            ]
           },
           {
             "required": [
               "start",
-              "stages"
+              "stages",
+              "worker"
             ],
             "properties": {
-              "prompt": false
+              "prompt": false,
+              "workerFrom": false
             }
           }
         ]

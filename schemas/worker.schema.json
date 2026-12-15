@@ -35,6 +35,22 @@
       },
       "description": "Directory names of workers allowed to spawn this worker. Omitted defaults to the foreman only; an empty list allows none; a non-empty list is the exact allowlist. Disallowed when factory.yaml declares a blueprint, which derives spawning permissions from the graph."
     },
+    "owns": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/nonEmptyString"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        }
+      },
+      "description": "Values this worker is responsible for, keyed by fact name. A blueprint stage with workerFrom selects the worker that owns the run's value. A value may be owned by at most one worker per fact."
+    },
     "model": {
       "$ref": "common.schema.json#/$defs/modelOverride"
     },

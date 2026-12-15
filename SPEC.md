@@ -139,6 +139,7 @@ The names and roster match `[a-z0-9][a-z0-9_-]*`. The selector is a Semantic Ver
   - Non-empty list: exact allowlist of worker directory names (every name MUST exist in `workers/`).
   - `spawnableBy` MUST NOT be declared when `factory.yaml` defines a `blueprint`; the blueprint graph determines all spawning relationships.
 - If `runner` is specified, `runners/<runner>.yaml` MUST exist.
+- `owns` maps a fact name to the values of that fact this worker is responsible for, such as `owns: { domain: [backend, api] }`. A blueprint stage with [`workerFrom`](#53-blueprint-factoryyaml--blueprint) uses it to choose its worker. For each fact, a value MUST NOT be owned by more than one effective worker.
 
 #### Extending a shared worker
 
@@ -166,6 +167,10 @@ A `blueprint` defines an explicit, multi-stage orchestration graph driven by wor
   - Stage `to` edges target sibling stages in the same scope or `end` (which completes the scope). Edges in a conditional list are evaluated in order.
   - `end` MUST be reachable from `start` in every scope. Disconnected stages are permitted and may be entered directly by stage-targeted automations or benchmarks.
 - **Human gates (`gates`):** Ordered pause points checked during or upon completion of a stage. When a gate opens (`when` holds, or unconditionally when `when` is omitted), the stage pauses until a human response satisfies `outputs`. Outgoing `to` edges may reference gate answers by gate name.
+- **Worker chosen from a fact (`workerFrom`):** A leaf stage may declare `workerFrom: { fact: <name> }` instead of `worker`. When the stage starts, its worker is the effective worker whose `owns.<name>` lists the run's value of that fact; the stage then runs inline or as a child run as described above.
+  - A fact is a named value a run carries about its work item, such as a label or a field of the event that started the run. How a runtime derives facts and their values is runtime-defined.
+  - If the run carries no value for the fact, or no worker owns the value, the stage MUST NOT start: the run is blocked at that stage with that reason. A runtime MUST NOT fall back to another worker.
+  - At least one effective worker MUST declare `owns.<name>` for the named fact. Every worker that owns a value of the fact counts as a possible worker of the stage for the containment and foreman rules above.
 
 #### Extending a shared blueprint
 

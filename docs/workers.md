@@ -36,6 +36,37 @@ typechecks, and linters locally and include verification output in the PR body.
 - **Foreman & specialists:** Exactly one worker in the factory serves as the Foreman (`workerRole: foreman`), acting as the primary entry point and root orchestrator.
 - **Scoped overrides:** Workers inherit defaults from [`factory.yaml`](./factory.md) and can override their model, agent harness, [`runner`](./runners.md), credentials, MCP servers, or network access so permissions stay scoped to the role that needs them.
 
+## Choose a worker from a fact
+
+Sometimes one blueprint stage serves several specialists: backend work goes to the backend worker, a pipeline change to the platform worker. Instead of one stage per specialist, each worker declares with `owns` which values of a fact it is responsible for, and the stage names that fact with `workerFrom`. In `workers/backend-worker/worker.md`:
+
+```markdown
+---
+description: Implements changes to backend services.
+workerRole: implement
+owns:
+  domain: [backend, api]
+---
+You implement backend changes.
+```
+
+And in the [blueprint](./blueprints.md):
+
+```yaml
+blueprint:
+  worker: foreman
+  start:
+    to: implement
+  stages:
+    implement:
+      workerFrom:
+        fact: domain
+      prompt: Implement the change, run tests and linters, and open a pull request.
+      to: end
+```
+
+Which facts a run carries, and how their values are derived, depends on the runtime. If no worker owns the run's value, the run is blocked at that stage instead of falling back to another worker.
+
 ## Extend a Warp hosted worker
 
 With [Warp hosted shared factory components](../SPEC.md#warp-hosted-shared-factory-components), create a local worker that inherits a shared worker's prompt and settings. For example, in `workers/task-worker/worker.md`:

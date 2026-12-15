@@ -166,6 +166,11 @@ A `blueprint` defines an explicit, multi-stage orchestration graph driven by wor
   - Stage `to` edges target sibling stages in the same scope or `end` (which completes the scope). Edges in a conditional list are evaluated in order.
   - `end` MUST be reachable from `start` in every scope. Disconnected stages are permitted and may be entered directly by stage-targeted automations or benchmarks.
 - **Human gates (`gates`):** Ordered pause points checked during or upon completion of a stage. When a gate opens (`when` holds, or unconditionally when `when` is omitted), the stage pauses until a human response satisfies `outputs`. Outgoing `to` edges may reference gate answers by gate name.
+- **Edges that wait for outside events (`on`):** An edge in a conditional list may declare `on` with a `provider` and `event` and an optional `filter`, with the same names and filter rules as an [automation trigger](#54-automations-automationsnameautomationmd). Its `when` is then optional.
+  - An edge with `on` is not evaluated when the stage finishes. It is evaluated when that event arrives for the run's work item while the run stands in the stage, whether the stage is still running, finished, or paused at a gate. If several edges match the event, they are evaluated in order, and `when` must hold as on any edge. Taking the edge while the stage is running stops the stage's work.
+  - When the stage finishes and none of its edges without `on` is taken, the run waits in the stage until one of its `on` edges is taken.
+  - `start.to` edges MUST NOT declare `on`. Edges with `on` count toward reachability of `end`.
+  - How an event is matched to a run's work item (for example, the issue or pull request whose event started the run) is runtime-defined. An event that matches no edge leaves the run where it is.
 
 #### Extending a shared blueprint
 

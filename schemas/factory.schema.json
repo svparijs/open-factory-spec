@@ -410,7 +410,16 @@
       "properties": {
         "to": {
           "$ref": "#/$defs/blueprintEdges",
-          "description": "Entry edges evaluated in order. Targets must be stages in this scope (not 'end')."
+          "description": "Entry edges evaluated in order. Targets must be stages in this scope (not 'end'), and edges must not declare on.",
+          "not": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "required": [
+                "on"
+              ]
+            }
+          }
         }
       }
     },
@@ -426,8 +435,7 @@
           "items": {
             "type": "object",
             "required": [
-              "stage",
-              "when"
+              "stage"
             ],
             "additionalProperties": false,
             "patternProperties": {
@@ -440,13 +448,54 @@
               },
               "when": {
                 "$ref": "common.schema.json#/$defs/nonEmptyString",
-                "description": "Natural-language condition evaluated by the scope's worker to decide whether to follow this edge."
+                "description": "Natural-language condition evaluated by the scope's worker to decide whether to follow this edge. Required unless the edge declares on."
+              },
+              "on": {
+                "$ref": "#/$defs/blueprintEdgeEvent"
               }
-            }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "when"
+                ]
+              },
+              {
+                "required": [
+                  "on"
+                ]
+              }
+            ]
           },
-          "description": "Ordered conditional transitions evaluated after the stage finishes."
+          "description": "Ordered conditional transitions evaluated after the stage finishes, or for edges with on, when their event arrives."
         }
       ]
+    },
+    "blueprintEdgeEvent": {
+      "type": "object",
+      "required": [
+        "provider",
+        "event"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "description": "Outside event that makes this edge eligible. The edge is evaluated when the event arrives for the run's work item while the run stands in the stage, not when the stage finishes.",
+      "properties": {
+        "provider": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString",
+          "description": "Event source provider identifier, as on an automation trigger."
+        },
+        "event": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString",
+          "description": "Event kind emitted by provider, as on an automation trigger."
+        },
+        "filter": {
+          "type": "object",
+          "description": "Provider- and event-specific filter predicates combined with logical AND. Absent keys act as wildcards."
+        }
+      }
     },
     "blueprintGate": {
       "type": "object",

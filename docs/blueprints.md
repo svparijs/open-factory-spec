@@ -67,6 +67,37 @@ blueprint:
 - **Gates:** Checkpoints where work pauses until a human provides input or approval.
 - **Workers & execution:** Stages assigned to the same [`worker`](./workers.md) share one conversation; stages assigned to different workers run as separate child runs with their own models and [`runners`](./runners.md).
 
+## Wait for an outside event
+
+Some transitions follow from events outside the factory rather than from a worker's judgment: a pull request is reviewed and merged minutes or days after the worker that opened it has finished. An edge with `on` is taken when that event arrives for the run's work item, not when the stage finishes; until then the run waits in the stage. `on` uses the same `provider`, `event`, and `filter` as [automation triggers](./automations.md), and a `when` on the same edge must still hold:
+
+```yaml
+blueprint:
+  worker: foreman
+  start:
+    to: implement
+  stages:
+    implement:
+      worker: task-worker
+      outputs: Pull request URL.
+      prompt: Implement the change and open a pull request.
+      to:
+        - stage: handoff
+          on:
+            provider: github
+            event: pull_request_merged
+        - stage: end
+          on:
+            provider: github
+            event: pull_request_closed
+          when: The pull request was closed without merging.
+
+    handoff:
+      worker: foreman
+      prompt: Respond with the result and link the merged pull request.
+      to: end
+```
+
 ## Use Warp hosted shared factory components
 
 You can extend another factory blueprint with shared factory components.

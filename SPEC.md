@@ -166,6 +166,12 @@ A `blueprint` defines an explicit, multi-stage orchestration graph driven by wor
   - Stage `to` edges target sibling stages in the same scope or `end` (which completes the scope). Edges in a conditional list are evaluated in order.
   - `end` MUST be reachable from `start` in every scope. Disconnected stages are permitted and may be entered directly by stage-targeted automations or benchmarks.
 - **Human gates (`gates`):** Ordered pause points checked during or upon completion of a stage. When a gate opens (`when` holds, or unconditionally when `when` is omitted), the stage pauses until a human response satisfies `outputs`. Outgoing `to` edges may reference gate answers by gate name.
+- **Parallel stages (`stages`, `join`):** An edge in a conditional list may name several stages instead of one.
+  - An edge with `stages` starts every listed stage at once; its `when` is optional. Each entry MUST be a sibling stage in the same scope (never `end`) whose worker differs from the scope's worker, so it runs as its own child run. `start.to` may use `stages`.
+  - While several stages are active, the run stands in all of them. Each stage's edges are evaluated when that stage finishes, independently of the others.
+  - An edge with `join` names one target `stage` and lists the stages it waits for, including the stage that declares it. A stage that takes its join edge waits there. Once every listed stage has taken that join edge, it is taken once and its target starts. Its `when` is optional and is evaluated at that point.
+  - Every `join` entry MUST be a sibling stage in the same scope, and each of them MUST declare an edge with the same target and the same `join` list. `start.to` edges MUST NOT declare `join`.
+  - When the scope reaches `end` while other stages in it are still active, those stages are stopped.
 
 #### Extending a shared blueprint
 

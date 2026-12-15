@@ -410,7 +410,16 @@
       "properties": {
         "to": {
           "$ref": "#/$defs/blueprintEdges",
-          "description": "Entry edges evaluated in order. Targets must be stages in this scope (not 'end')."
+          "description": "Entry edges evaluated in order. Targets must be stages in this scope (not 'end'), and edges must not declare join.",
+          "not": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "required": [
+                "join"
+              ]
+            }
+          }
         }
       }
     },
@@ -425,10 +434,6 @@
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": [
-              "stage",
-              "when"
-            ],
             "additionalProperties": false,
             "patternProperties": {
               "^x-": {}
@@ -436,15 +441,67 @@
             "properties": {
               "stage": {
                 "$ref": "common.schema.json#/$defs/nonEmptyString",
-                "description": "Target sibling stage name, or 'end' to finish the enclosing scope."
+                "description": "Target sibling stage name, or 'end' to finish the enclosing scope. Mutually exclusive with stages."
               },
               "when": {
                 "$ref": "common.schema.json#/$defs/nonEmptyString",
-                "description": "Natural-language condition evaluated by the scope's worker to decide whether to follow this edge."
+                "description": "Natural-language condition evaluated by the scope's worker to decide whether to follow this edge. Optional on an edge with stages or join."
+              },
+              "stages": {
+                "type": "array",
+                "minItems": 2,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/blueprintStageName"
+                },
+                "description": "Sibling stages started side by side when this edge is taken. Mutually exclusive with stage."
+              },
+              "join": {
+                "type": "array",
+                "minItems": 2,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/blueprintStageName"
+                },
+                "description": "Sibling stages this edge waits for, including the stage that declares it. The edge is taken once, when every listed stage has taken it."
               }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "stage"
+                ]
+              },
+              {
+                "required": [
+                  "stages"
+                ]
+              }
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "when"
+                ]
+              },
+              {
+                "required": [
+                  "stages"
+                ]
+              },
+              {
+                "required": [
+                  "join"
+                ]
+              }
+            ],
+            "dependentRequired": {
+              "join": [
+                "stage"
+              ]
             }
           },
-          "description": "Ordered conditional transitions evaluated after the stage finishes."
+          "description": "Ordered conditional transitions evaluated after the stage finishes. An edge may start several stages side by side or join them."
         }
       ]
     },

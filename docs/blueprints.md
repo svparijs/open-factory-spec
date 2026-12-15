@@ -67,6 +67,49 @@ blueprint:
 - **Gates:** Checkpoints where work pauses until a human provides input or approval.
 - **Workers & execution:** Stages assigned to the same [`worker`](./workers.md) share one conversation; stages assigned to different workers run as separate child runs with their own models and [`runners`](./runners.md).
 
+## Run stages side by side
+
+Some work needs independent contributions before it can move on, such as a security review and a review by the team that owns the service. An edge with `stages` starts several stages at once, each as its own child run. An edge with `join` waits until every stage it lists has reached it, then continues once:
+
+```yaml
+blueprint:
+  worker: foreman
+  start:
+    to: incident
+  stages:
+    incident:
+      worker: incident-worker
+      outputs: Incident summary and affected services.
+      prompt: Open an incident and measure the impact of the leaked secret.
+      to:
+        - stages: [advise-security, advise-owner]
+          when: The secret was exposed publicly.
+        - stage: end
+          when: The secret was never exposed.
+
+    advise-security:
+      worker: security-worker
+      outputs: Recommended remediation.
+      prompt: Advise whether to rotate the secret and rewrite history.
+      to:
+        - stage: decide
+          join: [advise-security, advise-owner]
+
+    advise-owner:
+      worker: service-worker
+      outputs: Impact on open branches and deployments.
+      prompt: Advise on the impact of a history rewrite on the service.
+      to:
+        - stage: decide
+          join: [advise-security, advise-owner]
+
+    decide:
+      worker: foreman
+      inputs: Both recommendations.
+      prompt: Weigh both recommendations and choose the remediation.
+      to: end
+```
+
 ## Use Warp hosted shared factory components
 
 You can extend another factory blueprint with shared factory components.
